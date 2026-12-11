@@ -68,9 +68,12 @@ function table(headers,widths){const t=document.createElement('table'),head=docu
 function changePage(offset){
     page += offset;
     render();
-    const start = $('result-start');
-    start.focus({preventScroll:true});
-    start.scrollIntoView({block:'start'});
+    requestAnimationFrame(() => {
+        const start = $('result-start');
+        const top = window.scrollY + start.getBoundingClientRect().top;
+        start.focus({preventScroll:true});
+        window.scrollTo({top, behavior:'instant'});
+    });
 }
 function render(){const wrap=$('results');wrap.replaceChildren();$('result-count').textContent=fmt(filtered.length);$('result-label').textContent=tab==='companies'?'家匹配单位':tab==='schools'?'所来源高校':'条匹配记录';const pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.min(page,pages);$('prev').disabled=page<=1;$('next').disabled=page>=pages;$('page-number').textContent=page+' / '+pages;$('page-info').textContent=filtered.length?'显示 '+((page-1)*size+1)+'–'+Math.min(page*size,filtered.length)+' / '+fmt(filtered.length):'暂无匹配记录';if(!filtered.length){wrap.append(text('div','没有匹配记录，试试调整关键词或日期范围。','empty'));return;}
 let t,body;if(tab==='jobs'){[t,body]=table(['招聘单位 / 岗位','专业要求','学历','工作地点','记录日期','来源'],['31%','23%','10%','13%','12%','11%']);for(const r of filtered.slice((page-1)*size,page*size)){const tr=document.createElement('tr'),main=document.createElement('div');main.append(text('div',r[0],'company'),titleButton(r[1],()=>showJob(r)));if(!missing(r[7]))main.append(text('div',r[7],'salary'));addCell(tr,main);addCell(tr,text('div',majorLabel(r[3]),'snippet'));addCell(tr,text('span',educationLabel(r[4]),'badge'));addCell(tr,text('div',r[6]||'原文未注明','snippet'));const dc=document.createElement('div');dc.append(text('div',String(r[9]||'').slice(0,10),'date-text'),text('div',r[10]||'','cell-muted'));addCell(tr,dc);const sc=document.createElement('div');sc.append(text('div',r[13],'school-text'));const u=urls(r[14])[0];if(u)sc.append(link(u,'查看原文 ↗','source-link'));addCell(tr,sc);body.append(tr);}}
