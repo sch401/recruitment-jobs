@@ -53,7 +53,29 @@ function safeUrl(value){try{const u=new URL(publicJobUrl(value),location.href);r
 function link(value,label,cls){const href=safeUrl(value);if(!href)return text('span',label||'链接待核实','cell-muted');const a=text('a',label||new URL(href).hostname,cls);a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a;}
 function urls(value){return [...new Set((String(value||'').match(/https?:\/\/[^\s<>"，；]+/g)||[]).map(v=>v.replace(/[。;]$/,'')))];}
 function timestamp(value){if(!value)return '尚无记录';return new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})+'（北京时间）';}
-async function getJson(file){const response=await fetch(file,{cache:'no-cache'});if(!response.ok)throw Error('读取数据失败（'+response.status+'）');return response.json();}
+const ukSite = 'https://bcbpd.top/recruitment-jobs/env-jobs/';
+const githubEntry = location.hostname === 'sch401.github.io';
+
+async function readJson(url, signal) {
+  const response = await fetch(url, {cache: 'no-cache', signal});
+  if (!response.ok) throw Error('读取数据失败（' + response.status + '）');
+  return response.json();
+}
+
+async function getJson(file) {
+  if (githubEntry) {
+    try {
+      const data = await readJson(ukSite + file, AbortSignal.timeout(12000));
+      if (file === 'data/catalog.json') {
+        document.querySelector('a.download').href = ukSite + 'recruitment.xlsx';
+      }
+      return data;
+    } catch {
+      // The original Pages files remain available during UK server outages.
+    }
+  }
+  return readJson(file);
+}
 function dateRange(){const p=$('period').value;if(p==='all')return ['', ''];if(p==='custom')return [$('date-from').value,$('date-to').value];const now=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Shanghai'}));now.setDate(now.getDate()-Number(p)+1);return [now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0'),''];}
 function companyDegreeMatches(name,raw,selected){const values=educationByCompany.get(name);return values?.length?values.some(v=>educationMatches(v,selected)):educationMatches(raw,selected);}
 function rowDate(r){return String(tab==='jobs'?r[9]:tab==='pending'?r[7]:tab==='companies'?r[6]:'').slice(0,10);}
